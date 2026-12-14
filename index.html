@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Heise method step by step</title>
+<meta name="claude:search" content="Interactive guide to solving the Rubik's cube with the Heise method. The page scrambles the cube, solves it in a 3D animation and explains what is happening at every step: four squares that grow into blocks, aligning the squares and orienting edges, five edges and two corners, the last three corners with a commutator broken down into setup moves, part A and part B. The second mode is practice for all four steps on random tasks: building squares, aligning squares and orienting edges, corner–edge pairs and placing them, commutators for the last three corners and two twisted corners. Your own moves on the 3D cube, graded hints, a sample solution and, for every step, a guide to working it out yourself. Rotatable 3D cube, unfolded net, move-by-move playback. Rubik's cube Heise method solver, step-by-step trainer and tutorial.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-mode="solve">
+<header class="top">
+  <div class="brand">
+    <h1>Heise method step by step</h1>
+    <p class="solve-only">The cube gets solved without memorized algorithms: by building blocks and using commutators. At every step you see what is happening and why.</p>
+    <p class="train-only">Practice the individual steps on random tasks. You make the moves yourself; when you're stuck, hints guide you step by step.</p>
+    <div class="modes" role="group" aria-label="Mode">
+      <button type="button" id="mode-solve" aria-pressed="true">Solve</button>
+      <button type="button" id="mode-train" aria-pressed="false">Practice</button>
+    </div>
+    <label class="opt build-opt" for="match" title="On: every square goes straight into its final place, so the colors between the squares match from the start. Off (Heise): finished squares are only parked together as a block and get aligned at the start of step 2.">
+      <input type="checkbox" id="match"> Match colors between squares
+    </label>
+  </div>
+  <form class="scramble solve-only" id="scramble-form" autocomplete="off">
+    <label for="scramble">Scramble</label>
+    <input id="scramble" name="scramble" type="text" spellcheck="false" inputmode="text" aria-describedby="scramble-error">
+    <button type="submit" id="solve" class="btn">Solve</button>
+    <button type="button" id="random" class="btn primary">New scramble</button>
+    <p id="scramble-error" class="error" role="alert" hidden></p>
+  </form>
+  <div class="levels train-only">
+    <span class="lab" id="topics-lab">Step</span>
+    <div class="seg" id="topics" role="group" aria-labelledby="topics-lab"></div>
+    <span class="lab" id="levels-lab">Task</span>
+    <div class="seg" id="levels" role="group" aria-labelledby="levels-lab"></div>
+    <button type="button" id="t-next" class="btn primary">Next task</button>
+  </div>
+</header>
+
+<main class="layout">
+  <section class="stage" aria-label="3D cube">
+    <div class="stage-view">
+      <canvas id="cube" aria-label="Rubik's cube – drag to rotate it"></canvas>
+      <canvas id="net" width="208" height="156" aria-label="Unfolded net of the cube"></canvas>
+      <div class="now" id="now" aria-live="polite">
+        <div class="now-step" id="now-step"></div>
+        <div class="moves now-seq" id="now-seq"></div>
+        <div class="now-move"><span id="now-move"></span><span class="now-part" id="now-part"></span></div>
+      </div>
+      <button type="button" class="ghost" id="cam-reset" title="Return to the default view">Reset view</button>
+    </div>
+    <div class="controls solve-only">
+      <div class="transport">
+        <button type="button" class="icon" id="to-start" title="Go to start (Home)" aria-label="Go to start">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h2v14H3zM13 5v14l-7-7zM21 5v14l-7-7z"/></svg>
+        </button>
+        <button type="button" class="icon" id="prev-step" title="Back one step (Shift+←)" aria-label="Back one step">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2v14H6zM20 5v14l-10-7z"/></svg>
+        </button>
+        <button type="button" class="icon" id="prev" title="Previous move (←)" aria-label="Previous move">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 5v14L6 12z"/></svg>
+        </button>
+        <button type="button" class="icon play" id="play" title="Play / pause (Space)" aria-label="Play">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path id="play-icon" d="M8 5v14l11-7z"/></svg>
+        </button>
+        <button type="button" class="icon" id="next" title="Next move (→)" aria-label="Next move">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l10-7z"/></svg>
+        </button>
+        <button type="button" class="icon" id="next-step" title="Forward one step (Shift+→)" aria-label="Forward one step">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5v14l10-7zM16 5h2v14h-2z"/></svg>
+        </button>
+        <button type="button" class="icon" id="to-end" title="Go to end (End)" aria-label="Go to end">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5v14l7-7zM11 5v14l7-7zM19 5h2v14h-2z"/></svg>
+        </button>
+      </div>
+      <div class="scrub">
+        <input type="range" id="timeline" min="0" max="1" value="0" step="1" aria-label="Position in the solution">
+        <span class="count" id="count">0 / 0</span>
+      </div>
+      <div class="options">
+        <label class="opt" for="speed">Speed
+          <input type="range" id="speed" min="0.4" max="3" step="0.1" value="1">
+        </label>
+        <label class="opt" for="pause-steps"><input type="checkbox" id="pause-steps" checked> Pause after each step</label>
+        <label class="opt" for="auto-cam"><input type="checkbox" id="auto-cam" checked> Camera follows the pieces</label>
+        <label class="opt" for="dim"><input type="checkbox" id="dim" checked> Highlight solved and current pieces</label>
+      </div>
+    </div>
+
+    <div class="controls train-only">
+      <div class="t-log">
+        <span class="lab">Your moves</span>
+        <div class="moves" id="t-log"></div>
+        <span class="count" id="t-count"></span>
+      </div>
+      <div class="pad" id="t-pad" role="group" aria-label="Moves"></div>
+      <p class="pad-tip" id="t-tip"></p>
+      <form class="t-entry" id="t-form" autocomplete="off">
+        <input id="t-input" type="text" spellcheck="false" aria-label="Moves or a commutator in notation" placeholder="Or type: [R' D' R, U2]" aria-describedby="t-error">
+        <button type="submit" class="btn">Apply</button>
+        <button type="button" class="btn" id="t-undo" title="Undo the last move (Backspace)">Undo</button>
+        <button type="button" class="btn" id="t-reset" title="Put the cube back to the start of the task">Restart</button>
+        <p id="t-error" class="error" role="alert" hidden></p>
+      </form>
+    </div>
+  </section>
+
+  <aside class="panel solve-only" aria-label="Explanation">
+    <div class="summary" id="summary"></div>
+    <div class="steps" id="steps"></div>
+    <details class="help">
+      <summary>How to read moves</summary>
+      <p><span class="alg">U D R L F B</span> are the faces: top, bottom, right, left, front and back. A letter on its own turns the face a quarter turn clockwise (looking at it from outside), <span class="alg">'</span> counterclockwise and <span class="alg">2</span> a half turn.</p>
+      <p>Piece positions are named after the faces they lie on: <span class="alg">UFR</span> is the corner at the top front right, <span class="alg">DF</span> the edge at the bottom front.</p>
+      <p><span class="alg">[A, B]</span> means <span class="alg">A B A' B'</span> (a commutator), <span class="alg">[S : X]</span> means <span class="alg">S X S'</span> (setup moves around it).</p>
+    </details>
+  </aside>
+
+  <aside class="panel train-only" aria-label="Practice">
+    <div class="summary t-stats" id="t-stats"></div>
+    <section class="case">
+      <h2 class="group-title" id="t-title"></h2>
+      <p id="t-task"></p>
+      <p class="t-status" id="t-status" role="status" hidden></p>
+      <div class="t-result" id="t-result" role="status" hidden></div>
+    </section>
+    <div class="steps" id="t-hints"></div>
+    <div class="t-actions">
+      <button type="button" class="btn" id="t-hint"></button>
+      <button type="button" class="btn" id="t-solution">Show solution</button>
+      <button type="button" class="btn primary" id="t-next2">Next task</button>
+    </div>
+
+    <details class="help" id="turn-help">
+      <summary>Which way each layer turns</summary>
+      <p>A letter without a prime turns the layer clockwise <b>when you look straight at that face</b>; with a prime, counterclockwise. That is why it looks reversed for the faces you can't see from the front (<span class="alg">L</span>, <span class="alg">D</span>, <span class="alg">B</span>). It is easier to remember where the things in front of you go:</p>
+      <ul>
+        <li><span class="alg">R</span> and <span class="alg">L'</span>: what is in front goes <b>up</b>. <span class="alg">R'</span> and <span class="alg">L</span>: down.</li>
+        <li><span class="alg">U</span> and <span class="alg">D'</span>: what is in front goes <b>left</b>. <span class="alg">U'</span> and <span class="alg">D</span>: right.</li>
+        <li><span class="alg">F</span> and <span class="alg">B'</span>: what is on top goes <b>right</b>. <span class="alg">F'</span> and <span class="alg">B</span>: left.</li>
+      </ul>
+      <p>So opposite faces turn against each other: <span class="alg">R</span> and <span class="alg">L'</span> move the cube in the same direction.</p>
+      <p>When you're not sure, hover over a move button or over a move in the sample solution. Arrows appear on the cube and on the net, and a description appears below the buttons.</p>
+    </details>
+    <details class="help guide" data-guide="squares" open>
+      <summary>How to build squares</summary>
+      <div id="g-squares"></div>
+    </details>
+    <details class="help guide" data-guide="orient" open>
+      <summary id="g-orient-title">How to align the squares and orient the edges</summary>
+      <div id="g-orient"></div>
+    </details>
+    <details class="help guide" data-guide="pairs" open>
+      <summary>How to solve five edges and two corners</summary>
+      <div id="g-pairs"></div>
+    </details>
+    <details class="help guide" data-guide="comm" open>
+      <summary>How to come up with a commutator</summary>
+      <p>After step 3 at most three corners are left, and always out of the same five: the four top ones and the one in the front-right column (<b class="pc">DFR</b>). Practice scrambles the same corners.</p>
+      <p>You don't have to memorize the three-corner commutator. It is made of two pieces that meet in a single position:</p>
+      <ul>
+        <li><b>A layer turn</b> (1 move) shifts the corners within one layer – let's call it the working layer.</li>
+        <li><b>A 3-move insertion</b> <span class="alg">X Y X'</span> swaps a single corner of the working layer for a corner from elsewhere and leaves the rest of the layer alone.</li>
+      </ul>
+      <p>When you do the insertion, the turn, the insertion backwards and the turn backwards, everything goes back – except for the three corners that passed through that one shared position. That is <span class="alg">[A, B] = A B A' B'</span>, eight moves.</p>
+      <ol>
+        <li><b>Follow stickers, not corners.</b> Pick a sticker on one of the three corners and find the spot it belongs on. Another sticker is sitting there now; that one belongs on a third spot, and the third one belongs back on the first. You have a cycle 1 → 2 → 3.</li>
+        <li><b>Find the working layer.</b> Look for a face that has two stickers of the cycle lying on it – directly on it, not on its side. Those two trade places just by turning that layer.</li>
+        <li><b>Check the third sticker.</b> It should be in the opposite layer and point sideways. Then it can be inserted: move <span class="alg">X</span> takes the target corner out of the working layer, the opposite layer <span class="alg">Y</span> slides the third sticker into its place, and move <span class="alg">X'</span> brings it in.
+          <ul>
+            <li><b>Where it can go.</b> To any position of the working layer except one: the position that lies on the same side face as the third sticker, but diagonally across from it. If one of your two target spots is out of reach like this, insert into the other one.</li>
+            <li><b>Which face to turn.</b> Hold the working layer on top. If the target is directly above the sticker, turn the face the sticker lies on. If it is in the neighboring column, turn the opposite face. If it is diagonally across the cube, turn the side face of the target that is perpendicular to the sticker's face, and <span class="alg">Y</span> is a half turn.</li>
+          </ul>
+        </li>
+        <li><b>Doesn't fit? Setup.</b> When no face satisfies points 2 and 3, help yourself with one to three moves that bring the corners into such an arrangement. Then do the commutator and undo the setup: <span class="alg">[S : [A, B]]</span> = <span class="alg">S A B A' B' S'</span>. The setup may mess up anything, because all of it gets undone.</li>
+        <li><b>Decide the order.</b> If you insert the sticker straight onto the spot where it belongs, start with the insertion. If you insert it onto the other sticker's spot, start with the layer turn, which brings the right spot under the insertion.</li>
+      </ol>
+      <p><b>Two twisted corners</b> work the same way, only instead of the insertion you use a twisting sequence, which twists a corner in place: <span class="alg">X Y X' Y' X Y X'</span>. It twists the first corner, the layer turn brings the second one, and the same sequence backwards twists that one the other way.</p>
+      <p><button type="button" class="btn" id="t-demo">Show it on an example</button></p>
+    </details>
+
+    <details class="help" id="t-real">
+      <summary>Set up the task on a real cube</summary>
+      <p>Hold a solved cube with white on top and green facing you, and do: <span class="alg wrap" id="t-scramble"></span></p>
+      <p id="t-real-note"></p>
+    </details>
+
+    <details class="help">
+      <summary>Controls and notation</summary>
+      <p>You enter moves with the buttons below the cube or with the keys <span class="alg">U D R L F B</span>: with Shift for counterclockwise, the <span class="alg">2</span> key doubles the last move, Backspace undoes it. Once the task is done, Enter loads the next one.</p>
+      <p>You can type a whole sequence into the box, brackets included: <span class="alg">[A, B]</span> means <span class="alg">A B A' B'</span>, <span class="alg">[S : X]</span> means <span class="alg">S X S'</span>, <span class="alg">(X)2</span> is X twice.</p>
+      <p><span class="alg">'</span> is a quarter turn counterclockwise (looking at the face from outside), <span class="alg">2</span> a half turn. Drag to rotate the cube; the letters on the centers show which face is which.</p>
+    </details>
+  </aside>
+</main>
+
+<script src="cube.js"></script>
+<script src="solver.js"></script>
+<script src="drill.js"></script>
+<script src="steps.js"></script>
+<script src="render.js"></script>
+<script src="app.js"></script>
+<script src="trainer.js"></script>
+</body>
+</html>
